@@ -35,8 +35,8 @@ The workflows in `.github/workflows`, on GitHub's hosted runners:
 - `test.yml`: the tests, on every push and pull request.
 
 Repository variables: `STATUS_CONNECTOR_ORIGIN`, `STATUS_SITE_ORIGIN`, `STATUS_PAGE_URL`, `STATUS_EMAIL_FROM`,
-`STATUS_BANNED_WORDS`, `STATUS_SUBSCRIBE_URL`, `KNOCK_API_BASE`, `STATUS_PAGE_ARMED`, `STATUS_PAGE_PUBLISH`.
-Secrets: `RESEND_API_KEY` (a full-access key, which can read the lists and send to them) and `KNOCK_KEY`.
+`STATUS_BANNED_WORDS`, `STATUS_SUBSCRIBE_URL`, `STATUS_PAGE_ARMED`, `STATUS_PAGE_PUBLISH`.
+Secrets: `RESEND_API_KEY` (a full-access key, which can read the lists and send to them), `KNOCK_KEY` and `KNOCK_API_BASE`.
 
 ## The parts and their checks
 

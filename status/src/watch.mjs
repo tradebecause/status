@@ -15,7 +15,7 @@
 // a routed channel: accepted and routed nowhere is a knock owed, and is retried.
 //
 // The checks are started by status-relay.yml in this repository, so the watch only reads and tells; it never starts
-// them itself. The knock goes to the alarm door at KNOCK_API_BASE (a repository variable) with the KNOCK_KEY secret,
+// them itself. The knock goes to the alarm door at KNOCK_API_BASE with the KNOCK_KEY secret, both repository secrets,
 // and until the key is set the watch says so on every run, as a warning. The key never appears in anything this
 // prints.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';

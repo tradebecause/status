@@ -273,7 +273,7 @@ describe('the workflow', () => {
   });
   it('reads the knock key and the door by name only, and starts nothing', () => {
     expect(wf).toContain('KNOCK_KEY: ${{ secrets.KNOCK_KEY }}');
-    expect(wf).toContain('KNOCK_API_BASE: ${{ vars.KNOCK_API_BASE }}');
+    expect(wf).toContain('KNOCK_API_BASE: ${{ secrets.KNOCK_API_BASE }}');
     expect(wf).not.toMatch(/gh workflow run|dispatches|actions: write/);
   });
   it("tells a page that never checked from a history that could not be read", () => {

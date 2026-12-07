@@ -71,7 +71,7 @@ jobs:
       - name: Judge whether the checks have gone quiet
         env:
           KNOCK_KEY: ${{ secrets.KNOCK_KEY }}
-          KNOCK_API_BASE: ${{ vars.KNOCK_API_BASE }}
+          KNOCK_API_BASE: ${{ secrets.KNOCK_API_BASE }}
           DRILL: ${{ inputs.drill && '--drill' || '' }}
           PRETEND_LAST: ${{ inputs.pretend_last }}
         run: |
