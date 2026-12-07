@@ -13,7 +13,8 @@
 # WHAT IT NEEDS. Repository variables STATUS_CONNECTOR_ORIGIN, STATUS_SITE_ORIGIN, STATUS_PAGE_URL, STATUS_EMAIL_FROM,
 # STATUS_BANNED_WORDS and STATUS_SUBSCRIBE_URL, and the secret RESEND_API_KEY (a full-access key: a sending-only key
 # cannot read the lists or send to them). Without the addresses the probe and the build refuse; without the page's
-# address and a sender the notices send nothing.
+# address and a sender the notices send nothing. The subscribe box shows only while STATUS_SUBSCRIBE_SHOWN is `true`
+# (hidden for now on Neil's word, 49b9bdf2); the door in STATUS_SUBSCRIBE_URL is kept so emails return by that one switch.
 #
 # Every action is pinned to a commit, and each job is given only the leave it uses.
 name: status
@@ -90,6 +91,7 @@ jobs:
       - name: Build the page
         env:
           STATUS_SUBSCRIBE_URL: ${{ vars.STATUS_SUBSCRIBE_URL }}
+          STATUS_SUBSCRIBE_SHOWN: ${{ vars.STATUS_SUBSCRIBE_SHOWN }}
         run: node status/src/build.mjs status-data site
       - if: vars.STATUS_PAGE_PUBLISH == 'true'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
