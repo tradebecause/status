@@ -20,11 +20,11 @@
 //               would read as a maintenance day. The orange stands at least 25 (CIE76) from the accent, working and
 //               down in each theme and reads at 4.5:1 or better on the ground.
 //
-//   · No caption is drawn under the wordmark: tradebecause's lockup is one file, lettering and all. The line
-//     "Autonomy with your judgement." sits in the footer under it, and "Back yourself." signs the page off.
+//   · No caption is drawn under the wordmark: tradebecause's lockup is one file, lettering and all.
 //   · The lockup is the pack's SVG set into the page, not a symbol drawn here.
 //   · No round shapes: the status light beside the top line is a small rounded square.
-//   · The footer links only what the website has.
+//   · The bar and the footer are the website's own, read from it (src/frame.mjs, desk brief 5ef888d6); only the
+//     lockup in each is drawn here, so nothing is loaded from the website when the page is opened.
 import { readFileSync } from "fs";
 import { join } from "path";
 
@@ -126,15 +126,5 @@ export function lockup(packDir, home, where) {
   const read = (file) => {
     try { return readFileSync(join(packDir, file), "utf8"); } catch { throw new Error(`the logo file ${file} is not in the logo pack, so no page is built`); }
   };
-  return `<a href="${home}" class="logo" aria-label="tradebecause">${avatarOnPage(read(AVATAR_FILE), `${where}a_`)}${onPage(read(LOGO_FILES.dark), `${where}d_`, "dark")}${onPage(read(LOGO_FILES.light), `${where}l_`, "light")}</a>`;
+  return `<a href="${home}" class="logo" aria-label="tradebecause">${avatarOnPage(read(AVATAR_FILE), `${where}a_`)}<span class="row">${onPage(read(LOGO_FILES.dark), `${where}d_`, "dark")}${onPage(read(LOGO_FILES.light), `${where}l_`, "light")}</span></a>`;
 }
-
-/** The line under the wordmark, and the sign-off at the bottom. */
-export const LINE = "Autonomy with your judgement.";
-export const SIGN_OFF = "Back yourself.";
-
-/** A short, honest footer: what the website has today, and this page's own two. */
-export const footerColumns = (home) => [
-  { h: "tradebecause", links: [[home, "Home"]] },
-  { h: "This page", links: [["feed.xml", "Updates feed"], ["status.json", "status.json"]] },
-];
