@@ -21,7 +21,9 @@
 //               down in each theme and reads at 4.5:1 or better on the ground.
 //
 //   · No caption is drawn under the wordmark: tradebecause's lockup is one file, lettering and all. The line
-//     "Autonomy with your judgement." sits in the footer under it, and "Back yourself." signs the page off.
+//     "Your judgement, made agentic." sits in the footer under it, its comma and full stop in amber as in the
+//     website's hero, and "Back yourself." signs the page off. It was "Autonomy with your judgement." until Neil
+//     retired that line on 7 Dec 2026 (desk brief 6fc328a6).
 //   · The lockup is the pack's SVG set into the page, not a symbol drawn here.
 //   · No round shapes: the status light beside the top line is a small rounded square.
 //   · The footer links only what the website has.
@@ -130,7 +132,7 @@ export function lockup(packDir, home, where) {
 }
 
 /** The line under the wordmark, and the sign-off at the bottom. */
-export const LINE = "Autonomy with your judgement.";
+export const LINE = "Your judgement, made agentic.";
 export const SIGN_OFF = "Back yourself.";
 
 /** A short, honest footer: what the website has today, and this page's own two. */

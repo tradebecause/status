@@ -160,7 +160,7 @@ h2{font:600 22px/1.3 var(--disp);color:var(--fg);letter-spacing:-.01em;margin:46
 .s-resolved{color:var(--ok)}.s-major,.s-partial{color:var(--down)}.s-degraded{color:var(--slow)}
 footer{border-top:1px solid var(--line);margin-top:56px;padding:34px 0 40px}
 .foot{display:grid;grid-template-columns:minmax(190px,1fr) 3fr;gap:32px 40px;font-size:13.5px;color:var(--mute)}
-.foot .logo .av{height:28px;width:28px}.foot .logo .logo-dark,.foot .logo .logo-light{height:16px}.foot-line{margin-top:10px;color:var(--fg2)}
+.foot .logo .av{height:28px;width:28px}.foot .logo .logo-dark,.foot .logo .logo-light{height:16px}.foot-line{margin-top:10px;color:var(--fg2)}.foot-line .pq{color:var(--accent)}
 .foot-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
 .foot-h{font:400 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 14px}
 .foot ul{list-style:none;display:flex;flex-direction:column;gap:10px}
@@ -186,7 +186,7 @@ ${subscribe}
 <h2>Past incidents</h2>
 ${byDay.size ? [...byDay.entries()].map(([d, list]) => `<section class="day"><h3>${esc(longDate(d))}</h3>${list.map(incidentHtml).join("")}</section>`).join("\n") : `<section class="day"><p class="none">No incidents.</p></section>`}
 </div>
-<footer><div class="wrap foot"><div>${lockup(PACK, esc(home), "ft")}<p class="foot-line">${esc(LINE)}</p></div><div class="foot-cols">${footerColumns(home).map((c) => `<div><p class="foot-h">${esc(c.h)}</p><ul>${c.links.map(([href, text]) => `<li><a href="${esc(href)}">${esc(text)}</a></li>`).join("")}</ul></div>`).join("")}</div><div class="foot-base"><span>&copy; 2026 tradebecause</span><span class="sign-off">${esc(SIGN_OFF)}</span></div></div></footer>
+<footer><div class="wrap foot"><div>${lockup(PACK, esc(home), "ft")}<p class="foot-line">${esc(LINE).replace(/([,.])/g, '<span class="pq">$1</span>')}</p></div><div class="foot-cols">${footerColumns(home).map((c) => `<div><p class="foot-h">${esc(c.h)}</p><ul>${c.links.map(([href, text]) => `<li><a href="${esc(href)}">${esc(text)}</a></li>`).join("")}</ul></div>`).join("")}</div><div class="foot-base"><span>&copy; 2026 tradebecause</span><span class="sign-off">${esc(SIGN_OFF)}</span></div></div></footer>
 </body></html>
 `;
 
