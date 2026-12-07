@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><radialGradient id="satinNavy" cx="29%" cy="25%" r="84%" fx="29%" fy="25%"><stop offset="0%" stop-color="#465568"/><stop offset="28%" stop-color="#2E3B4A"/><stop offset="59%" stop-color="#17232F"/><stop offset="82%" stop-color="#0E151F"/><stop offset="100%" stop-color="#070B10"/></radialGradient><radialGradient id="satinGold" cx="29%" cy="25%" r="84%" fx="29%" fy="25%"><stop offset="0%" stop-color="#FFDA82"/><stop offset="28%" stop-color="#FFC153"/><stop offset="58%" stop-color="#F0A71E"/><stop offset="81%" stop-color="#D18B0F"/><stop offset="100%" stop-color="#A46007"/></radialGradient></defs>
+<circle cx="512" cy="512" r="512" fill="#E8A317"/>
+<circle cx="332.5" cy="341.4" r="95.5" fill="url(#satinNavy)"/>
+<circle cx="691.5" cy="341.4" r="95.5" fill="url(#satinNavy)"/>
+<circle cx="512" cy="663.5" r="114.6" fill="url(#satinNavy)"/>
+</svg>

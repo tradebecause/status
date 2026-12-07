@@ -1,0 +1,94 @@
+# status-watch: THE TEAM HEARS WHEN THE STATUS PAGE'S CHECKS GO QUIET, BEFORE A TRADER SEES IT.
+#
+# WHAT IT DOES. Reads the status history on this repository's `status-data` branch and knocks once, through the alarm
+# door, when the last check is over 30 minutes old, and once when the checks run again. It remembers which on the
+# `status-watch-state` branch. The page itself says "quiet" to traders at 45 minutes; this comes first. The rules are
+# in status/src/watch.mjs.
+#
+# It runs on its schedule only while STATUS_PAGE_ARMED is true, as the page does. A run started by hand always runs,
+# and a drill labels its knock DRILL and keeps its state apart. Superseded runs are cancelled: the concurrency group
+# keeps one watch running and one waiting, and a newer start replaces the one waiting. The running one is never cut
+# off, because a knock sent and not yet remembered would be sent again.
+#
+# IT NEVER GOES RED, ON PURPOSE. A fault (no history, no knock key yet, a knock that did not land) is a run warning,
+# and the next watch tries again; the knock is how a person hears. Until the KNOCK_KEY secret is set every run says so.
+name: status-watch
+
+on:
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: "Label knocks DRILL and keep state apart from the real watch"
+        type: boolean
+        default: false
+      pretend_last:
+        description: "Drill only: pretend the last check ran at this ISO time"
+        required: false
+        default: ""
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: status-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.STATUS_PAGE_ARMED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+      - name: Read the history and the remembered state
+        # No status-data branch is a page that has never checked (quiet); a branch that could not be read is a fault,
+        # never a knock, so the history file is left absent and the watch says so.
+        run: |
+          set +e
+          git ls-remote --exit-code --heads origin status-data >/dev/null
+          found=$?
+          if [ "$found" = 0 ]; then
+            git fetch -q origin status-data && git show FETCH_HEAD:checks.jsonl > "$RUNNER_TEMP/checks.jsonl" \
+              || rm -f "$RUNNER_TEMP/checks.jsonl"
+            echo "HISTORY=--history $RUNNER_TEMP/checks.jsonl" >> "$GITHUB_ENV"
+          elif [ "$found" = 2 ]; then
+            echo "HISTORY=--never-checked" >> "$GITHUB_ENV"
+          else
+            echo "HISTORY=--history $RUNNER_TEMP/absent.jsonl" >> "$GITHUB_ENV"
+          fi
+          git fetch -q origin +status-watch-state:status-watch-state 2>/dev/null
+          if git rev-parse --verify -q status-watch-state >/dev/null; then
+            git worktree add -q watch-state status-watch-state
+          else
+            git worktree add -q --orphan -b status-watch-state watch-state
+          fi
+      - name: Judge whether the checks have gone quiet
+        env:
+          KNOCK_KEY: ${{ secrets.KNOCK_KEY }}
+          KNOCK_API_BASE: ${{ vars.KNOCK_API_BASE }}
+          DRILL: ${{ inputs.drill && '--drill' || '' }}
+          PRETEND_LAST: ${{ inputs.pretend_last }}
+        run: |
+          set +e
+          node status/src/watch.mjs watch-state/state.json $HISTORY $DRILL ${PRETEND_LAST:+--pretend-last "$PRETEND_LAST"}
+          echo "rc=$?" >> "$GITHUB_ENV"
+      - name: Remember what was said
+        continue-on-error: true
+        working-directory: watch-state
+        run: |
+          git config user.name "tradebecause status"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f state.json ] || exit 0
+          git add state.json
+          git diff --cached --quiet || { git commit -qm "status-watch $(date -u +%FT%TZ)"; git push -q origin HEAD:status-watch-state; }
+      - name: Say a fault without failing the check
+        run: |
+          if [ "${rc:-1}" != "0" ]; then
+            echo "::warning::status-watch could not read the history or land a knock it owed; it retries on the next watch (see the log above)"
+          fi

@@ -1,0 +1,129 @@
+# status: tradebecause's status page, checked and published from OUTSIDE the service it reports on.
+#
+# WHY OUTSIDE. The page must stay up when tradebecause is down, so neither its checks nor its host can live on the
+# service it reports. The checks run on GitHub's hosted runners; the page is static and served by Pages; the history
+# is a file on the `status-data` branch.
+#
+# HOW IT RUNS. status-relay.yml starts this workflow every ten minutes, because GitHub's own scheduler runs a quiet
+# repository's schedule only a few times a day. The schedule below is a second trigger that also keeps the page
+# checking if the relay stops. Both run only while the repository variable STATUS_PAGE_ARMED is `true`, and nothing
+# is published unless STATUS_PAGE_PUBLISH is. Both switches are grey when off: a skipped job shows "did not run",
+# never a green tick for a check that never happened. A run started by hand always runs the checks.
+#
+# WHAT IT NEEDS. Repository variables STATUS_CONNECTOR_ORIGIN, STATUS_SITE_ORIGIN, STATUS_PAGE_URL, STATUS_EMAIL_FROM,
+# STATUS_BANNED_WORDS and STATUS_SUBSCRIBE_URL, and the secret RESEND_API_KEY (a full-access key: a sending-only key
+# cannot read the lists or send to them). Without the addresses the probe and the build refuse; without the page's
+# address and a sender the notices send nothing.
+#
+# Every action is pinned to a commit, and each job is given only the leave it uses.
+name: status
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,17,27,37,47,57 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: status-page
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.STATUS_PAGE_ARMED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    outputs:
+      # The commit this run added to the history, set only once it is saved: the version this run publishes under.
+      data_sha: ${{ steps.save.outputs.sha }}
+    env:
+      STATUS_CONNECTOR_ORIGIN: ${{ vars.STATUS_CONNECTOR_ORIGIN }}
+      STATUS_SITE_ORIGIN: ${{ vars.STATUS_SITE_ORIGIN }}
+      STATUS_BANNED_WORDS: ${{ vars.STATUS_BANNED_WORDS }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+      - name: Fetch the history
+        run: |
+          git fetch origin status-data:status-data 2>/dev/null || true
+          if git rev-parse --verify -q status-data >/dev/null; then
+            git worktree add status-data status-data
+          else
+            git worktree add --orphan -b status-data status-data
+          fi
+      - name: Check every part
+        run: node status/src/probe.mjs status-data
+      # One email when an incident opens and one when it resolves. A failed send never stops the
+      # page: it shows red here, what was told is saved only after the email service accepts, and the next run tries again.
+      - name: Tell subscribers
+        continue-on-error: true
+        env:
+          STATUS_PAGE_URL: ${{ vars.STATUS_PAGE_URL }}
+          STATUS_EMAIL_FROM: ${{ vars.STATUS_EMAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node status/src/notify.mjs status-data
+      - name: Keep 100 days of history
+        run: |
+          node -e '
+            const fs=require("fs"),f="status-data/checks.jsonl",cut=new Date(Date.now()-100*864e5).toISOString();
+            const lines=fs.readFileSync(f,"utf8").split("\n").filter(Boolean).filter(l=>JSON.parse(l).at>=cut);
+            fs.writeFileSync(f,lines.join("\n")+"\n");'
+      - name: Save the history
+        id: save
+        # A push race with an overlapping run is retried on the next run rather than failing the check. A run whose
+        # history was not saved names no commit, so it publishes nothing and the next run does.
+        continue-on-error: true
+        working-directory: status-data
+        run: |
+          git config user.name "tradebecause status"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checks.jsonl
+          if [ -f notified.json ]; then git add notified.json; fi
+          git commit -qm "status check $(date -u +%FT%TZ)"
+          git push -q origin HEAD:status-data
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build the page
+        env:
+          STATUS_SUBSCRIBE_URL: ${{ vars.STATUS_SUBSCRIBE_URL }}
+        run: node status/src/build.mjs status-data site
+      - if: vars.STATUS_PAGE_PUBLISH == 'true'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: site
+
+  # EVERY PUBLISH IS A DEPLOYMENT OF ITS OWN. The stock deploy step sends the commit the workflow ran from as the
+  # deployment's version, and that commit changes far less often than the page is rebuilt, so the host can answer
+  # each repeat with the deployment it already has while every run says success. status/src/publish.mjs
+  # publishes under the commit this run added to the history, which is new for every check, refuses a version the
+  # host already holds, and waits until the host says the deployment is live, so a page that stops updating fails
+  # here by name.
+  publish:
+    needs: check
+    if: vars.STATUS_PAGE_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ vars.STATUS_PAGE_URL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+      - name: Publish this run's page as a deployment of its own
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH_VERSION: ${{ needs.check.outputs.data_sha }}
+        run: node status/src/publish.mjs
