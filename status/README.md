@@ -7,6 +7,10 @@ How the page is made. The repository's own README says what it is for.
 - `src/build.mjs`: builds the page from `checks.jsonl` and `past-incidents.json` into a folder of static files:
   `index.html`, `status.json` (the same truth for agents) and `feed.xml` (an updates feed of incidents).
 - `src/brand.mjs`: the page's look, tradebecause's ivory and amber on navy, the light theme following the device.
+- `src/frame.mjs`: the website's own bar and footer on the page. Each run reads them from a built page of the website
+  (`/pricing`) before the build, so the two cannot drift; `site-frame.html` is the last one read, which a run uses when
+  the website cannot be read. Links lead to the website, the wordmark is the page's own lockup, and anything a bar and
+  a footer do not need (a script, a style, an event handler, an image) is refused.
 - `brand/fonts`: the three faces the page uses, each beside its licence (SIL Open Font License), copied next to the
   page when it is built so nothing is fetched from a font host when someone opens it.
 - `src/notify.mjs`: the email notices, one when an incident opens and one when it is resolved, never one per check

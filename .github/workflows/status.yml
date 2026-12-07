@@ -88,6 +88,11 @@ jobs:
           git commit -qm "status check $(date -u +%FT%TZ)"
           git push -q origin HEAD:status-data
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # The website's own bar and footer, read again every run so the page never drifts from the site (desk brief
+      # 5ef888d6, src/frame.mjs). A run that cannot read the website builds with the frame saved in this repository.
+      - name: Read the website's bar and footer
+        continue-on-error: true
+        run: node status/src/frame.mjs pull "$STATUS_SITE_ORIGIN"
       - name: Build the page
         env:
           STATUS_SUBSCRIBE_URL: ${{ vars.STATUS_SUBSCRIBE_URL }}

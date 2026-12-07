@@ -158,14 +158,66 @@ console.log("\n── the page wears tradebecause's look and carries it with it 
 check("the lockup is the logo pack, in the header and the footer, both themes, its ids kept apart", (page.match(/class="logo-dark"/g) ?? []).length === 2 && (page.match(/class="logo-light"/g) ?? []).length === 2 && /id="hdd_/.test(page) && /id="ftl_/.test(page) && /aria-label="tradebecause"/.test(page));
 check("RED: the amber avatar sits above the wordmark in the header and the footer, and the sign's spheres are cropped out", (page.match(/<svg[^>]*class="av"/g) ?? []).length === 2 && /id="hda_/.test(page) && /id="fta_/.test(page) && (page.match(/viewBox="109\.59 236\.75 682\.29 77"/g) ?? []).length === 4);
 check("the lockup links to the website it was given", /<a href="https:\/\/site\.example\/" class="logo"/.test(page));
-check("the line under the wordmark and the sign-off, as they are paired", /class="foot-line">Autonomy with your judgement\.</.test(page) && /class="sign-off">Back yourself\.</.test(page));
+
+console.log("\n── the bar and the footer are the website's own, read from it (desk brief 5ef888d6) ──");
+const FRAME = await import("./src/frame.mjs").catch(() => null);
+const savedFrameText = readFileSync(join(HERE, "site-frame.html"), "utf8");
+const headerOf = (html) => (/<header class="site-bar"[\s\S]*?<\/header>/.exec(html) ?? [""])[0];
+const footerOf = (html) => (/<footer>[\s\S]*?<\/footer>/.exec(html) ?? [""])[0];
+const linksOf = (html) => [...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[2], m[1]]).filter(([t]) => t !== "");
+const onSite = (href) => (href.startsWith("/") ? `https://site.example${href}` : href.startsWith("#") ? `https://site.example/pricing${href}` : href);
+check("RED: the page opens with the website's own bar, the same five links in the same order, each leading to the website", JSON.stringify(linksOf((/<nav aria-label="Main">[\s\S]*?<\/nav>/.exec(headerOf(page)) ?? [""])[0])) === JSON.stringify([["Judgement", "/judgement"], ["How it works", "/how-it-works"], ["Connect", "/connect"], ["Trust", "/trust"], ["Pricing", "/pricing"]].map(([t, h]) => [t, onSite(h)])));
+check("RED: the bar carries Sign in, the phone menu and the one action, as the website's does", /<a class="in" href="https:\/\/site\.example\/sign-in">Sign in<\/a>/.test(headerOf(page)) && /class="navmenu-btn"[^>]*aria-controls="navmenu-panel"/.test(headerOf(page)) && /<div id="navmenu-panel" class="navmenu-panel" hidden="">/.test(headerOf(page)) && /<a class="btn" href="https:\/\/site\.example\/start">Join the free beta<\/a>/.test(headerOf(page)));
+check("RED: the footer is the website's: Product, Resources, Company and Legal, the company line under the wordmark, the copyright and the base line", ((footerOf(page).match(/class="foot-h">([^<]+)</g) ?? []).map((h) => h.slice(15, -1)).join("|")) === "Product|Resources|Company|Legal" && /class="foot-company"><span>tradebecause, Inc\., a Delaware corporation\.<\/span>/.test(footerOf(page)) && /© 2026 tradebecause, Inc\./.test(footerOf(page)) && /The only financial advice in it is your own\./.test(footerOf(page)));
+check("RED: one source, every link the website's bar and footer carry is on the page, in the same order, and no other", JSON.stringify(linksOf(headerOf(page) + footerOf(page))) === JSON.stringify(linksOf(savedFrameText).map(([t, h]) => [t, onSite(h)])));
+check("RED: the page's own mini footer is gone: no 'This page' column, no retired line under the wordmark, no second sign-off", !/This page</.test(page) && !/Autonomy with your judgement/.test(page) && !/class="sign-off"/.test(page) && !/class="foot-line"/.test(page));
+check("the updates feed and status.json stay as small links on the page itself", /<p class="told" id="told">[\s\S]*href="feed\.xml"[\s\S]*href="status\.json"/.test(page) && !/href="feed\.xml"/.test(footerOf(page)));
+check("the wordmark in the bar and the footer is the page's own lockup, so nothing is loaded from the website", !/<img\b/.test(headerOf(page) + footerOf(page)) && (headerOf(page).match(/class="logo-dark"/g) ?? []).length === 1 && (footerOf(page).match(/class="logo-dark"/g) ?? []).length === 1 && !/data-pk|data-k/.test(page));
+check("the phone menu opens and closes without the website's code: its script is on the page", /\.navmenu-btn/.test(page.replace(/<style>[\s\S]*?<\/style>/, "")) && /aria-expanded",o\?"true":"false"/.test(page) && /e\.key==="Escape"/.test(page));
+check("a small Status label still names the page above the top line", /<p class="page-tag">Status<\/p>\s*<h1 class="sr">/.test(page));
+check("RED: the build draws the frame the run read, not one written here: a planted frame's link reaches the page", (() => {
+  const planted = join(bdir, "planted-frame.html");
+  writeFileSync(planted, savedFrameText.replace(">Support</a>", ">Help desk</a>"));
+  const pout = join(bdir, "planted");
+  build(pout, "2026-10-09T10:25:00Z", { STATUS_SITE_FRAME: planted });
+  const p = readFileSync(join(pout, "index.html"), "utf8");
+  return /<a href="https:\/\/site\.example\/support">Help desk<\/a>/.test(p) && !/>Support</.test(p);
+})());
+check("RED: a saved frame that is not the website's bar and footer builds nothing", (() => {
+  const bad = join(bdir, "bad-frame.html");
+  writeFileSync(bad, savedFrameText.replace("<nav aria-label=\"Main\">", "<nav><script>alert(1)</script>"));
+  const r = buildFails({ STATUS_SITE_FRAME: bad });
+  return r.code === 2 && /frame/.test(r.said) && !existsSync(join(bdir, "never"));
+})());
+if (!FRAME) check("RED: src/frame.mjs reads the website's frame", false, "no src/frame.mjs");
+else {
+  const { extractFrame, checkFrame, frameOnPage, pull } = FRAME;
+  const t = (fn) => { try { fn(); return ""; } catch (e) { return e.message; } };
+  check("the frame is read out of a whole website page", extractFrame(`<html><body>${savedFrameText}<main>x</main></body></html>`) === savedFrameText);
+  check("RED: a page with no shared bar gives no frame", /no shared bar/.test(t(() => extractFrame("<html><footer><div class=\"foot-cols\"></div></footer></html>"))));
+  check("RED: a script, a style, an event handler or a javascript: link in the frame is refused", [
+    savedFrameText.replace("</nav>", "<script>x()</script></nav>"),
+    savedFrameText.replace("</nav>", "<style>a{}</style></nav>"),
+    savedFrameText.replace('<a href="/trust">', '<a href="/trust" onclick="x()">'),
+    savedFrameText.replace('<a href="/trust">', '<a href="javascript:x()">'),
+    savedFrameText.replace('<a href="/trust">', '<a href="/trust" style="color:red">'),
+  ].every((f) => /frame/.test(t(() => checkFrame(f)))));
+  check("RED: an image left in the frame after the lockups are placed is refused, since it would load from the website", /image would be loaded/.test(t(() => frameOnPage(savedFrameText.replace("</nav>", '<img src="/x.png"/></nav>'), "https://site.example", () => "<a>L</a>"))));
+  const kept = join(bdir, "kept-frame.html");
+  writeFileSync(kept, savedFrameText);
+  const pullSays = async (site, fetchFn) => { try { await pull(site, kept, fetchFn); return ""; } catch (e) { return e.message; } };
+  check("RED: a pull from a website that is down fails by name and keeps the saved frame", /did not answer/.test(await pullSays("https://site.example", async () => { throw new TypeError("fetch failed"); })) && readFileSync(kept, "utf8") === savedFrameText);
+  check("RED: a pull that answers without the bar keeps the saved frame", /no shared bar/.test(await pullSays("https://site.example", async () => ({ ok: true, status: 200, text: async () => "<html>maintenance</html>" }))) && readFileSync(kept, "utf8") === savedFrameText);
+  check("RED: a pull from an address that is not https is refused", /must be https/.test(await pullSays("http://site.example", async () => { throw new Error("asked"); })));
+  check("a pull that reads the frame saves it", (await pullSays("https://site.example", async (u) => ({ ok: u === "https://site.example/pricing", status: 200, text: async () => `<html>${savedFrameText.replace(">Pricing</a></li>", ">Prices</a></li>")}</html>` }))) === "" && /<a href="\/pricing">Prices<\/a><\/li>/.test(readFileSync(kept, "utf8")));
+}
 check("ivory and amber on navy, and the light theme follows the device", /--ink:#1A1B26/.test(page) && /--flip:hsl\(41 50% 82%\)/.test(page) && /--accent:hsl\(40 82% 60%\)/.test(page) && /@media \(prefers-color-scheme: light\)\{:root\{--ink:#FFFFFF/.test(page));
 check("RED: nothing is loaded from another host when the page opens", !/<link[^>]+stylesheet|<script[^>]+src=|url\(\s*["']?https?:|<img[^>]+src="https?:/i.test(page) && !/fonts\.(googleapis|gstatic)/.test(page));
 check("the faces ship beside the page, with their licences", ["space-grotesk.woff2", "instrument-sans.woff2", "space-mono-400.woff2", "space-mono-700.woff2", "OFL-spacegrotesk.txt", "OFL-instrumentsans.txt", "OFL-spacemono.txt"].every((f) => existsSync(join(out, "fonts", f))));
 const prose = page.replace(/<style>[\s\S]*?<\/style>/, "").replace(/<script>[\s\S]*?<\/script>/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/\b\d{2}:\d{2}\b/g, "");
 check("RED: no colon or em dash in what a reader reads", !/[:—]/.test(prose), (prose.match(/.{0,30}[:—].{0,30}/) ?? [""])[0]);
 check("checks are counted, not turned into a percentage of days nobody checked", /3 checks so far, 2 found a problem/.test(page) && /3 checks so far, every one found it working/.test(page) && !/% of checks/.test(page));
-check("'Get updates' does not point at a raw feed from the header", !/Get updates/.test(page) && /href="feed\.xml">Updates feed</.test(page));
+check("'Get updates' does not point at a raw feed from the header", !/Get updates/.test(page) && !/feed\.xml/.test(headerOf(page)) && /href="feed\.xml">updates feed</.test(page));
 check("RED: no visible page heading repeats the header's name; the banner comes first under the header", !/<h1(?![^>]*class="sr")/.test(page) && /<h1 class="sr">tradebecause status<\/h1>\s*<div class="top /.test(page) && /<title>tradebecause status<\/title>/.test(page));
 check("the page re-asks how old the last check is when it is opened, with the same window", /data-last="2026-10-09T10:20:00Z"/.test(page) && /Date\.now\(\)-Date\.parse\(l\)>2700000/.test(page) && /not reported recently/.test(page));
 check("the feed's ids are its own, not an address nobody has chosen", /<id>tag:tradebecause\.com,2026:status<\/id>/.test(feedXml) && !/<link /.test(feedXml));

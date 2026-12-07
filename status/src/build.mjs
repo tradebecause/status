@@ -16,6 +16,8 @@
 //     setting that one variable, with the door kept as it is. Without both, the page offers the feed and status.json.
 //   · The feed's ids are tag URIs, not the page's address, so they do not change if the page moves.
 //   · The look is tradebecause's (src/brand.mjs), the logo read from the logo pack, assets/brand.
+//   · The bar and the footer are the website's own (src/frame.mjs): the frame the run read from the website just
+//     before this build, or the last one saved when the website could not be read (desk brief 5ef888d6).
 //
 // Usage: STATUS_BANNED_WORDS=<a,b,c> STATUS_CONNECTOR_ORIGIN=<https://…> STATUS_SITE_ORIGIN=<https://…>
 //        [STATUS_SUBSCRIBE_URL=<https://…> STATUS_SUBSCRIBE_SHOWN=true] node status/src/build.mjs <data-dir> <out-dir> [--now <iso>]
@@ -23,7 +25,8 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { partsFromEnv, STATES, headline, dayBars, checksSoFar, uptime, deriveIncidents, bannedOnPage } from "./lib.mjs";
-import { BRAND_CSS, ICON_FILES, LINE, SIGN_OFF, footerColumns, lockup } from "./brand.mjs";
+import { BRAND_CSS, ICON_FILES, lockup } from "./brand.mjs";
+import { FRAME_CSS, MENU_SCRIPT, frameOnPage, savedFrame } from "./frame.mjs";
 
 const [, , dataDir, outDir, flag, nowArg] = process.argv;
 if (!dataDir || !outDir) { console.error("usage: build.mjs <data-dir> <out-dir> [--now <iso>]"); process.exit(2); }
@@ -32,13 +35,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** The logo pack: the one source of the mark, read where it is, never copied into this folder. */
 const PACK = join(ROOT, "..", "assets", "brand");
 
-let COMPONENTS, BANNED_ON_PAGE, SUBSCRIBE_URL;
+let COMPONENTS, BANNED_ON_PAGE, SUBSCRIBE_URL, FRAME;
 try {
   COMPONENTS = partsFromEnv();
   BANNED_ON_PAGE = bannedOnPage();
   SUBSCRIBE_URL = subscribeDoor(process.env.STATUS_SUBSCRIBE_URL);
   // The one switch: anything but the exact word "true" keeps the box hidden, as STATUS_PAGE_ARMED reads its own.
   if (process.env.STATUS_SUBSCRIBE_SHOWN !== "true") SUBSCRIBE_URL = null;
+  FRAME = frameOnPage(savedFrame(process.env.STATUS_SITE_FRAME || undefined), process.env.STATUS_SITE_ORIGIN, (where) => lockup(PACK, `${new URL(process.env.STATUS_SITE_ORIGIN).origin}/`, where));
 } catch (e) { console.error(`FAULT: ${e.message}`); process.exit(2); }
 
 /** The door that confirms an email, when there is one: https only. Unset is no door, and no box is drawn. */
@@ -51,7 +55,6 @@ function subscribeDoor(value) {
 }
 
 const site = new URL(process.env.STATUS_SITE_ORIGIN).origin;
-const home = `${site}/`;
 
 const file = join(dataDir, "checks.jsonl");
 const records = existsSync(file)
@@ -129,10 +132,9 @@ const html = `<!doctype html>
 <meta name="description" content="Whether tradebecause is working right now, the last 90 days of each part, and every incident.">
 <link rel="alternate" type="application/atom+xml" title="tradebecause status updates" href="feed.xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32"><link rel="icon" href="icon.png" type="image/png" sizes="512x512"><link rel="apple-touch-icon" href="apple-icon.png" sizes="180x180">
-<style>${BRAND_CSS}
+<style>${BRAND_CSS}${FRAME_CSS}
 .wrap{max-width:880px;margin:0 auto;padding:0 16px}
-header.top-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:26px 0 30px}
-.page-tag{font:400 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.page-tag{font:400 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding:40px 0 18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .told{margin:14px 0 0;color:var(--fg2);font-size:14px}.told a{color:var(--accent)}
 .sub{margin:16px 0 0;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;background:var(--panel)}
@@ -162,19 +164,13 @@ h2{font:600 22px/1.3 var(--disp);color:var(--fg);letter-spacing:-.01em;margin:46
 .inc time{color:var(--mute);font:400 12px/1.5 var(--mono)}.inc li p{margin-top:2px;color:var(--fg2)}
 .pill{font:700 11px/1 var(--mono);letter-spacing:.04em;border-radius:999px;padding:5px 10px;border:1px solid currentColor}
 .s-resolved{color:var(--ok)}.s-major,.s-partial{color:var(--down)}.s-degraded{color:var(--slow)}
-footer{border-top:1px solid var(--line);margin-top:56px;padding:34px 0 40px}
-.foot{display:grid;grid-template-columns:minmax(190px,1fr) 3fr;gap:32px 40px;font-size:13.5px;color:var(--mute)}
-.foot .logo .av{height:28px;width:28px}.foot .logo .logo-dark,.foot .logo .logo-light{height:16px}.foot-line{margin-top:10px;color:var(--fg2)}
-.foot-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
-.foot-h{font:400 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 14px}
-.foot ul{list-style:none;display:flex;flex-direction:column;gap:10px}
-.foot a{text-decoration:none}.foot a:hover{color:var(--fg)}
-.foot-base{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;font-size:12.5px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.sign-off{font:600 15px/1.2 var(--disp);color:var(--accent)}
-@media(max-width:700px){.foot{grid-template-columns:1fr}.foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.part-f span:first-child,.part-f span:last-child{display:none}.part-f{justify-content:center}}
+@media(max-width:700px){.part-f span:first-child,.part-f span:last-child{display:none}.part-f{justify-content:center}}
 </style></head>
-<body><div class="wrap">
-<header class="top-bar">${lockup(PACK, esc(home), "hd")}<span class="page-tag">Status</span></header>
+<body>
+${FRAME.header}
+<script>${MENU_SCRIPT}</script>
+<div class="wrap">
+<p class="page-tag">Status</p>
 <h1 class="sr">tradebecause status</h1>
 <div class="top ${top.tone}" role="status" id="top"${last ? ` data-last="${esc(last.at)}"` : ""}>${esc(top.text)}</div>
 <script>
@@ -190,7 +186,7 @@ ${subscribe}
 <h2>Past incidents</h2>
 ${byDay.size ? [...byDay.entries()].map(([d, list]) => `<section class="day"><h3>${esc(longDate(d))}</h3>${list.map(incidentHtml).join("")}</section>`).join("\n") : `<section class="day"><p class="none">No incidents.</p></section>`}
 </div>
-<footer><div class="wrap foot"><div>${lockup(PACK, esc(home), "ft")}<p class="foot-line">${esc(LINE)}</p></div><div class="foot-cols">${footerColumns(home).map((c) => `<div><p class="foot-h">${esc(c.h)}</p><ul>${c.links.map(([href, text]) => `<li><a href="${esc(href)}">${esc(text)}</a></li>`).join("")}</ul></div>`).join("")}</div><div class="foot-base"><span>&copy; 2026 tradebecause</span><span class="sign-off">${esc(SIGN_OFF)}</span></div></div></footer>
+${FRAME.footer}
 </body></html>
 `;
 
