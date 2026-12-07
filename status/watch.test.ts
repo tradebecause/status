@@ -261,6 +261,10 @@ describe('the workflow', () => {
     expect(wf).toMatch(/^ {2}schedule:\n {4}- cron: "4,19,34,49 \* \* \* \*"/m);
     expect(wf).toContain("vars.STATUS_PAGE_ARMED == 'true'");
   });
+  it("is started by the Mini's timer every 15 minutes (timer-status-watch), and that start needs the same switch (brief 7e46c2b7 step 4)", () => {
+    expect(wf).toMatch(/^ {2}repository_dispatch:\n {4}types: \[timer-status-watch\]$/m);
+    expect(wf).toContain("(github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && vars.STATUS_PAGE_ARMED == 'true'");
+  });
   it("runs on GitHub's machines, one at a time, never cutting off a running watch", () => {
     expect(wf).toMatch(/runs-on: ubuntu-latest/);
     expect(wf).toMatch(/concurrency:\n {2}group: status-watch\n {2}cancel-in-progress: false/);
