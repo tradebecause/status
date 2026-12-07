@@ -10,15 +10,17 @@
 //
 //   · The parts come from the two addresses (STATUS_CONNECTOR_ORIGIN, STATUS_SITE_ORIGIN), as the probe's do, and a
 //     build given neither refuses.
-//   · The subscribe box is drawn only when STATUS_SUBSCRIBE_URL names the door that confirms an email: a box that
-//     posts nowhere would promise emails nobody sends. Without it the page offers the feed and status.json.
+//   · The subscribe box is drawn only when STATUS_SUBSCRIBE_URL names the door that confirms an email (a box that
+//     posts nowhere would promise emails nobody sends) AND the one switch STATUS_SUBSCRIBE_SHOWN is "true". The box
+//     is hidden for now on Neil's word (49b9bdf2, 7 Dec 2026: no paid email plan before launch), and comes back by
+//     setting that one variable, with the door kept as it is. Without both, the page offers the feed and status.json.
 //   · The feed's ids are tag URIs, not the page's address, so they do not change if the page moves.
 //   · The look is tradebecause's (src/brand.mjs), the logo read from the logo pack, assets/brand.
 //   · The bar and the footer are the website's own (src/frame.mjs): the frame the run read from the website just
 //     before this build, or the last one saved when the website could not be read (desk brief 5ef888d6).
 //
 // Usage: STATUS_BANNED_WORDS=<a,b,c> STATUS_CONNECTOR_ORIGIN=<https://…> STATUS_SITE_ORIGIN=<https://…>
-//        [STATUS_SUBSCRIBE_URL=<https://…>] node status/src/build.mjs <data-dir> <out-dir> [--now <iso>]
+//        [STATUS_SUBSCRIBE_URL=<https://…> STATUS_SUBSCRIBE_SHOWN=true] node status/src/build.mjs <data-dir> <out-dir> [--now <iso>]
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -38,6 +40,8 @@ try {
   COMPONENTS = partsFromEnv();
   BANNED_ON_PAGE = bannedOnPage();
   SUBSCRIBE_URL = subscribeDoor(process.env.STATUS_SUBSCRIBE_URL);
+  // The one switch: anything but the exact word "true" keeps the box hidden, as STATUS_PAGE_ARMED reads its own.
+  if (process.env.STATUS_SUBSCRIBE_SHOWN !== "true") SUBSCRIBE_URL = null;
   FRAME = frameOnPage(savedFrame(process.env.STATUS_SITE_FRAME || undefined), process.env.STATUS_SITE_ORIGIN, (where) => lockup(PACK, `${new URL(process.env.STATUS_SITE_ORIGIN).origin}/`, where));
 } catch (e) { console.error(`FAULT: ${e.message}`); process.exit(2); }
 

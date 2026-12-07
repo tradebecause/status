@@ -25,7 +25,8 @@ How the page is made. The repository's own README says what it is for.
 
 Build it with `STATUS_BANNED_WORDS=<a,b> STATUS_CONNECTOR_ORIGIN=<https://...> STATUS_SITE_ORIGIN=<https://...> node
 status/src/build.mjs <data-dir> <out-dir>`. Without both addresses, or without the list of words to keep off the page,
-it builds nothing. `STATUS_SUBSCRIBE_URL`, the address that confirms an email, adds the subscribe box.
+it builds nothing. `STATUS_SUBSCRIBE_URL`, the address that confirms an email, adds the subscribe box, but only while `STATUS_SUBSCRIBE_SHOWN` is
+`true` (hidden for now).
 
 ## What runs it
 

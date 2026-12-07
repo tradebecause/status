@@ -225,10 +225,21 @@ check("the feed's ids are its own, not an address nobody has chosen", /<id>tag:t
 build(out, "2026-10-09T12:00:00Z");
 check("RED: an hour and a half of silence turns the top line to 'not reported recently'", JSON.parse(readFileSync(join(out, "status.json"), "utf8")).stale === true);
 
-console.log("\n── the subscribe box, only where there is a door, and the tab icon ──");
+console.log("\n── the subscribe box, only where there is a door and the switch is on, and the tab icon ──");
 check("RED: with no door to confirm an email, no box is drawn and the page says emails are not offered", !/<form/.test(page) && /Emails are not offered yet/.test(page) && /id="told"[^>]*>[^<]*<a href="feed\.xml">updates feed<\/a>/.test(page) && /href="status\.json"/.test(page));
 const sout = join(bdir, "with-door");
-build(sout, "2026-10-09T10:25:00Z", { STATUS_SUBSCRIBE_URL: "https://connect.example/status/subscribe" });
+// The box is hidden for now on Neil's word (49b9bdf2, 7 Dec 2026): a door alone draws nothing until the one switch,
+// STATUS_SUBSCRIBE_SHOWN, says true, so emails come back after launch by one variable and the door is kept.
+const hout = join(bdir, "door-hidden");
+build(hout, "2026-10-09T10:25:00Z", { STATUS_SUBSCRIBE_URL: "https://connect.example/status/subscribe" });
+const hpage = readFileSync(join(hout, "index.html"), "utf8");
+check("RED: given a door but the switch not on, no box is drawn, nothing says subscribe, and the status still shows", !/<form/.test(hpage) && !/subscribe/i.test(hpage.replace(/<style>[\s\S]*?<\/style>/, "")) && /Emails are not offered yet/.test(hpage) && /class="top /.test(hpage) && /href="feed\.xml">updates feed<\/a>/.test(hpage));
+for (const v of ["false", "", "yes", "TRUE"]) {
+  build(hout, "2026-10-09T10:25:00Z", { STATUS_SUBSCRIBE_URL: "https://connect.example/status/subscribe", STATUS_SUBSCRIBE_SHOWN: v });
+  check(`RED: the switch set to ${JSON.stringify(v)} draws no box; only "true" does`, !/<form/.test(readFileSync(join(hout, "index.html"), "utf8")));
+}
+check("RED: the switch on with no door draws no box", (() => { build(hout, "2026-10-09T10:25:00Z", { STATUS_SUBSCRIBE_SHOWN: "true" }); return !/<form/.test(readFileSync(join(hout, "index.html"), "utf8")); })());
+build(sout, "2026-10-09T10:25:00Z", { STATUS_SUBSCRIBE_URL: "https://connect.example/status/subscribe", STATUS_SUBSCRIBE_SHOWN: "true" });
 const spage = readFileSync(join(sout, "index.html"), "utf8");
 check("given a door, the box posts to it and works as a plain form", /<form class="sub" id="sub" action="https:\/\/connect\.example\/status\/subscribe" method="post">/.test(spage) && /name="email" type="email" required/.test(spage));
 check("given a door, the page says every email can be stopped", /Every email has a link to stop them/.test(spage) && !/Emails are not offered yet/.test(spage));
@@ -393,6 +404,7 @@ for (const [name, yml, want] of [["status.yml", flow, ["on:", "workflow_dispatch
   check(`RED: ${name} gives its jobs no leave by default`, /\npermissions: \{\}\n/.test(yml));
 }
 check("RED: the relay runs only while the page is armed", /\n  relay:\n    if: vars\.STATUS_PAGE_ARMED == 'true'\n/.test(relay));
+check("RED: the build reads the subscribe switch from the repository's settings, so one variable brings the box back", /STATUS_SUBSCRIBE_SHOWN: \$\{\{ vars\.STATUS_SUBSCRIBE_SHOWN \}\}\n        run: node status\/src\/build\.mjs/.test(flow));
 check("RED: a scheduled check runs only while the page is armed", /\n  check:\n    if: github\.event_name == 'workflow_dispatch' \|\| \(github\.event_name == 'schedule' && vars\.STATUS_PAGE_ARMED == 'true'\)\n/.test(checkJob));
 check("RED: a scheduled watch runs only while the page is armed", /if: github\.event_name == 'workflow_dispatch' \|\| \(github\.event_name == 'schedule' && vars\.STATUS_PAGE_ARMED == 'true'\)/.test(watchFlow));
 check("RED: nothing is uploaded or published unless publishing is on", /- if: vars\.STATUS_PAGE_PUBLISH == 'true'\n\s+uses: actions\/upload-pages-artifact@/.test(checkJob) && /\n  publish:\n    needs: check\n    if: vars\.STATUS_PAGE_PUBLISH == 'true'\n/.test(publishJob));

@@ -31,6 +31,10 @@ check). They join through tradebecause's confirm-by-email door, and every email 
 has been told is kept in `notified.json` on `status-data`, so nothing is sent twice. The `status-rehearse` workflow
 plays one incident on a test part to a rehearsal list only.
 
+The subscribe box is hidden for now (Neil, 7 Dec 2026: no paid email plan before launch). It shows only while the
+repository variable `STATUS_SUBSCRIBE_SHOWN` is `true` and `STATUS_SUBSCRIBE_URL` names the door; setting that one
+variable brings it back. Until then the page offers the updates feed and `status.json`.
+
 ## The watch
 
 `status-watch` reads the history every fifteen minutes and tells the team once when the checks have gone quiet for
