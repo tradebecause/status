@@ -3,5 +3,11 @@
     "state": "ok",
     "since": "2026-12-07T17:19:45.827Z",
     "knocked": true
+  },
+  "status:drill": {
+    "state": "quiet",
+    "since": "2026-12-08T02:35:25.038Z",
+    "lastAt": "2026-12-08T00:35:08Z",
+    "knocked": true
   }
 }
