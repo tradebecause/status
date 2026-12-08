@@ -5,7 +5,12 @@
 # `status-watch-state` branch. The page itself says "quiet" to traders at 45 minutes; this comes first. The rules are
 # in status/src/watch.mjs.
 #
-# It runs on its schedule only while STATUS_PAGE_ARMED is true, as the page does. A run started by hand always runs,
+# WHO STARTS IT. The Mini's timer in tradebecause/tradebecause (scripts/mini-timers/timers.tsv, row
+# tradebecause/status:status-watch) sends the timer-status-watch event every 15 minutes, as Unlimitless's Mini starts
+# its own status watch: GitHub's schedule below never started this watch once in its first three hours armed (7 Dec).
+# The schedule stays as the fallback for when the Mini is down (brief 7e46c2b7 step 4).
+#
+# It runs on the Mini's start or its schedule only while STATUS_PAGE_ARMED is true, as the page does. A run started by hand always runs,
 # and a drill labels its knock DRILL and keeps its state apart. Superseded runs are cancelled: the concurrency group
 # keeps one watch running and one waiting, and a newer start replaces the one waiting. The running one is never cut
 # off, because a knock sent and not yet remembered would be sent again.
@@ -15,6 +20,8 @@
 name: status-watch
 
 on:
+  repository_dispatch:
+    types: [timer-status-watch]
   workflow_dispatch:
     inputs:
       drill:
@@ -36,7 +43,7 @@ concurrency:
 
 jobs:
   watch:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.STATUS_PAGE_ARMED == 'true')
+    if: github.event_name == 'workflow_dispatch' || ((github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && vars.STATUS_PAGE_ARMED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
