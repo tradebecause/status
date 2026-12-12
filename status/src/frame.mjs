@@ -144,7 +144,7 @@ footer{padding:64px var(--gut) 48px;color:var(--mute);font-size:13.5px;border-to
 footer .foot{display:grid;grid-template-columns:minmax(160px,1fr) 3fr;gap:40px}
 footer .foot-brand .logo{font-size:20px}
 footer .foot-company{margin-top:18px;max-width:24em;line-height:1.55}
-footer .foot-company span{display:block;text-wrap:balance}
+footer .foot-company>span{display:block;text-wrap:balance}
 footer .foot-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
 footer .foot-h{font:400 11.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--fg2);margin-bottom:14px}
 footer ul{list-style:none;margin:0;padding:0}
