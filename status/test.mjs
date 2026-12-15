@@ -149,6 +149,7 @@ const feedXml = readFileSync(join(out, "feed.xml"), "utf8");
 check("the top line says a part is down", /Some parts are down/.test(page) && json.status.tone === "major");
 check("the open incident is on the page and in the feed", /Connecting your agent, down/.test(page) && /Connecting your agent, down/.test(feedXml));
 check("the page says when checks began", /Our checks began on 9 October 2026/.test(page));
+check("the page no longer explains the days before checks began", !/Days before that have no bars/.test(page) && /Our checks began on 9 October 2026\. /.test(page));
 check("every part is on the page and in status.json, in trader words", COMPONENTS.every((c) => page.includes(`<b>${c.name}</b>`)) && json.parts.map((p) => p.name).join("|") === COMPONENTS.map((c) => c.name).join("|"));
 check("RED: a build not told where to look builds nothing", (() => { const r = buildFails({ STATUS_CONNECTOR_ORIGIN: "" }); return r.code === 2 && /address is not set/.test(r.said) && !existsSync(join(bdir, "never")); })());
 check("RED: a build with no list of words to keep off the page builds nothing", (() => { const r = buildFails({ STATUS_BANNED_WORDS: "" }); return r.code === 2 && /STATUS_BANNED_WORDS is empty/.test(r.said) && !existsSync(join(bdir, "never")); })());
