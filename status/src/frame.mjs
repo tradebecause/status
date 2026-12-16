@@ -113,8 +113,7 @@ p.addEventListener("click",function(e){if(e.target.closest("a"))set(false);});})
  * --acc is --accent, --on-acc is --on-flip.
  */
 export const FRAME_CSS = `
-:root{--site-line:rgba(192,202,245,.10);--gut:clamp(16px,4vw,72px)}
-@media (prefers-color-scheme: light){:root{--site-line:rgba(20,24,40,.10)}}
+:root{--site-line:rgba(20,24,40,.10);--gut:clamp(16px,4vw,72px)}
 html{scroll-padding-top:65px}
 header.site-bar{height:65px;display:flex;align-items:center;gap:30px;padding:0 var(--gut);border-bottom:1px solid var(--site-line);background:color-mix(in srgb,var(--ink) 82%,transparent);position:sticky;top:0;z-index:30;-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);font-size:15px}
 header.site-bar a,footer a{text-decoration:none}
