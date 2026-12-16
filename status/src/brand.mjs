@@ -4,7 +4,8 @@
 // beside their licences and the build copies them next to the page.
 //
 // WHERE EACH VALUE CAME FROM:
-//   colours     tradebecause's own pages: ivory and amber on navy, both themes, the device choosing. The two living
+//   colours     tradebecause's own pages: ivory and amber on white, whatever the device asks
+//               for (the public site is white, direction 2f40229d). The two living
 //               colours (the ivory flip and the glow) sit at the middle of their warmth drift, where those pages
 //               rest when a browser cannot scroll-animate.
 //   faces       Space Grotesk for headings, Instrument Sans for body text, Space Mono for small labels (SIL Open
@@ -55,9 +56,8 @@ export const BRAND_CSS = `
 @font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans.woff2) format("woff2")}
 @font-face{font-family:"Space Mono";font-weight:400;font-display:swap;src:url(fonts/space-mono-400.woff2) format("woff2")}
 @font-face{font-family:"Space Mono";font-weight:700;font-display:swap;src:url(fonts/space-mono-700.woff2) format("woff2")}
-:root{${tokens(LOOK.dark)};--on-flip:${LOOK.onFlip};color-scheme:dark;--radius:14px;
+:root{${tokens(LOOK.light)};--on-flip:${LOOK.onFlip};color-scheme:light;--radius:14px;
 --body:"Instrument Sans",system-ui,sans-serif;--disp:"Space Grotesk","Instrument Sans",system-ui,sans-serif;--mono:"Space Mono",ui-monospace,monospace}
-@media (prefers-color-scheme: light){:root{${tokens(LOOK.light)};color-scheme:light}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--ink)}
 body{background:var(--ink) radial-gradient(ellipse 90vw 60vh at 50% -20vh,var(--glow),transparent 60%) no-repeat fixed;color:var(--fg);font:400 16px/1.55 var(--body);-webkit-font-smoothing:antialiased;min-height:100vh}
@@ -68,8 +68,7 @@ a{color:inherit}
 .logo .av{height:24px;width:24px}
 .logo .logo-dark,.logo .logo-light{height:14px;width:auto}
 .logo rect,.logo path[d="M0 0H1200V600H0Z"],.logo g[clip-path$="clip_2)"]{display:none}
-.logo .logo-light{display:none}
-@media (prefers-color-scheme: light){.logo .logo-dark{display:none}.logo .logo-light{display:block}}
+.logo .logo-dark{display:none}
 `;
 
 /**
