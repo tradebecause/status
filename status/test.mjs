@@ -266,6 +266,15 @@ check("RED: one failed check opens nothing, so it emails nobody", noticesDue(der
 check("RED: the first run records the past as told and sends nothing", noticesDue(closed, baseline(closed)).length === 0);
 const n = noticeFor("opened", openInc[0], { parts: COMPONENTS, page: PAGE });
 check("a notice names the part in trader words, carries the page it was given and the one-click unsubscribe", /^The website is down$/.test(n.subject) && n.text.includes(PAGE) && n.html.includes(`href="${PAGE}"`) && n.text.includes("{{{RESEND_UNSUBSCRIBE_URL}}}") && n.html.includes("{{{RESEND_UNSUBSCRIBE_URL}}}") && /tradebecause status page/.test(n.text));
+// Every notice is in the look every tradebecause email has (desk brief 982241b2; Neil, 16 Dec 2026): white only, a
+// white card, the wordmark with its amber full stop, and the link to the page as the ivory button.
+for (const [kind, rehearsal] of [["opened", false], ["resolved", false], ["opened", true]]) {
+  const m = noticeFor(kind, openInc[0].resolvedAt || kind === "opened" ? openInc[0] : { ...openInc[0], resolvedAt: openInc[0].startedAt }, { parts: COMPONENTS, page: PAGE, rehearsal });
+  const which = `${kind}${rehearsal ? " rehearsal" : ""}`;
+  check(`RED: the ${which} notice is a white, light page whatever the reader's setting`, m.html.startsWith("<!DOCTYPE html>") && m.html.includes('<meta name="color-scheme" content="light">') && m.html.includes('<body style="margin:0;padding:0;background-color:#FFFFFF;">') && !/prefers-color-scheme|content="light dark"/.test(m.html));
+  check(`RED: the ${which} notice links the page with the ivory button, dark text and hairline`, m.html.includes(`<a href="${PAGE}" style="display:inline-block;`) && m.html.includes("background-color:#DEC89C;border:1px solid #D5D5D8;color:#07080C;"));
+  check(`RED: the ${which} notice's only amber is the wordmark's full stop`, (m.html.match(/#A46007/g) ?? []).length === 1 && m.html.includes('color:#A46007;">.</span>'));
+}
 check("RED: no em dash in a notice, and no colon but a clock's", !/—/.test(n.subject + n.text) && !/:(?!\d\d UTC)/.test((n.subject + n.text).replace(/https?:\/\/\S+|\{\{\{[A-Z_]+\}\}\}/g, "")));
 check("RED: a notice not given the page's address is not made", /STATUS_PAGE_URL is not set/.test(throws(() => noticeFor("opened", openInc[0], { parts: COMPONENTS }))));
 check("RED: a page address that is not https is refused", /must be an https address/.test(throws(() => pageAddress("http://status.example/"))));

@@ -83,6 +83,45 @@ export function baseline(incidents) {
 const nameOf = (key, parts) => parts.find((c) => c.key === key)?.name ?? key;
 const longDate = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+// The white-and-ivory look every tradebecause email has (desk brief 982241b2; Neil, 16 Dec 2026: "this email needs to
+// be html white with ivory like the others"). The values are the website's light theme, as tradebecause's own emails
+// hold them (tradebecause/tradebecause, src/connector/sign-in-email.ts EMAIL_COLOURS). White only, whatever the reader's
+// mail app is set to; amber is the wordmark's full stop and nothing else. Tables and inline styles, no script, no image.
+const INK = { ground: "#FFFFFF", line: "#D5D5D8", fg: "#11131A", fg2: "#3A404D", mute: "#5E6573", accent: "#A46007", button: "#DEC89C", onButton: "#07080C" };
+const DISPLAY = "'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const BODY = "'Instrument Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+
+/** The notice as HTML: the subject as its heading, its lines, the page as a button, and the way to stop. Pure. */
+function noticeHtml(subject, lines, at) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const row = (inner, top, colour = INK.fg2, size = 15) =>
+    `<tr><td style="padding:${top}px 36px 0 36px;font-family:${BODY};font-size:${size}px;line-height:1.55;color:${colour};">${inner}</td></tr>`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>${esc(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:${INK.ground};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${INK.ground};">
+<tr><td align="center" style="padding:40px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background-color:${INK.ground};border:1px solid ${INK.line};border-radius:14px;">
+<tr><td style="padding:32px 36px 0 36px;font-family:${DISPLAY};font-size:22px;letter-spacing:-0.02em;color:${INK.fg};"><span style="font-weight:300;">trade</span><span style="font-weight:800;">because</span><span style="font-weight:800;color:${INK.accent};">.</span></td></tr>
+<tr><td style="padding:28px 36px 0 36px;font-family:${DISPLAY};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:${INK.fg};">${esc(subject)}</td></tr>
+${lines.map((l) => row(esc(l), 16)).join("\n")}
+<tr><td style="padding:20px 36px 0 36px;"><a href="${esc(at)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background-color:${INK.button};border:1px solid ${INK.line};color:${INK.onButton};font-family:${BODY};font-size:15px;font-weight:600;text-decoration:none;">See every part now</a></td></tr>
+${row(`You asked for these emails on the tradebecause status page. <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:${INK.fg2};">Unsubscribe</a> to stop them.`, 24, INK.mute, 13)}
+<tr><td style="height:32px;line-height:32px;font-size:0;">&nbsp;</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
 /** One notice in the page's own plain words. Pure. */
 export function noticeFor(kind, inc, { parts, page, rehearsal = false }) {
   if (!Array.isArray(parts)) throw new Error("a notice names a part, so it is given the parts; there is no default list");
@@ -98,10 +137,7 @@ export function noticeFor(kind, inc, { parts, page, rehearsal = false }) {
     : [`${part} is working again. Our checks have found it working twice in a row, at ${when(inc.resolvedAt)}.`, `It was not working from ${when(inc.startedAt)}.`];
   if (rehearsal) lines.unshift("This is a rehearsal on a test part. Nothing is wrong with tradebecause.");
   const text = [...lines, `See every part now at ${at}`, `You asked for these emails on the tradebecause status page. To stop them, unsubscribe here {{{RESEND_UNSUBSCRIBE_URL}}}`].join("\n\n");
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#111">${lines.map((l) => `<p>${esc(l)}</p>`).join("")}
-<p><a href="${esc(at)}">See every part now</a></p>
-<p style="color:#555;font-size:13px">You asked for these emails on the tradebecause status page. <a href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a> to stop them.</p></div>`;
+  const html = noticeHtml(subject, lines, at);
   return { subject, text, html };
 }
 
