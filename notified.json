@@ -1,0 +1,13 @@
+{
+  "_why": "What the email notices have told, by incident. See src/notify.mjs.",
+  "told": {
+    "website@2026-12-22T09:05:06.509Z": {
+      "opened": true,
+      "resolved": true
+    },
+    "scorecard@2026-12-22T09:05:06.509Z": {
+      "opened": true,
+      "resolved": true
+    }
+  }
+}
